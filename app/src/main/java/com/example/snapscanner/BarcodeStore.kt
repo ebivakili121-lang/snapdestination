@@ -1,3 +1,4 @@
+
 package com.example.snapscanner
 
 import android.content.ContentValues
@@ -56,6 +57,24 @@ object BarcodeStore {
                 } else {
                     null
                 }
+            }
+        }
+    }
+
+    fun count(): Int {
+        synchronized(lock) {
+            check(::dbHelper.isInitialized) {
+                "BarcodeStore is not initialized"
+            }
+
+            val db = dbHelper.readableDatabase
+
+            return db.rawQuery(
+                "SELECT COUNT(*) FROM barcodes",
+                null
+            ).use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
             }
         }
     }
