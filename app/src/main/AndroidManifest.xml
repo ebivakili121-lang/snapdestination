@@ -7,6 +7,9 @@
     <queries>
         <package android:name="com.snapp_box.android" />
     </queries>
+    <queries>
+    <package android:name="com.snappbox.bikerapp" />
+</queries>
 
     <application
         android:allowBackup="true"
