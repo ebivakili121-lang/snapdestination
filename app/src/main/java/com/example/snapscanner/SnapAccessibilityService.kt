@@ -55,7 +55,7 @@ class SnapAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     companion object {
-        const val SNAPPBOX_PACKAGE = "com.snapp_box.android"
+        const val SNAPPBOX_PACKAGE = "com.snappbox.bikerapp"
         const val PREFS = "snap_destination_settings"
         const val KEY_CAPTURE = "capture_enabled"
         const val MAX_PACKAGES = 40
