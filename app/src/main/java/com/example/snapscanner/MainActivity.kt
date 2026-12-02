@@ -42,17 +42,28 @@ class MainActivity : AppCompatActivity() {
     private var cameraStarted = false
 
     private val prefs by lazy {
-        getSharedPreferences(SnapAccessibilityService.PREFS, MODE_PRIVATE)
+        getSharedPreferences(
+            SnapAccessibilityService.PREFS,
+            MODE_PRIVATE
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         BarcodeStore.initialize(this)
+
+        // شروع هر اجرای تازه با ثبت خاموش
+        prefs.edit()
+            .putBoolean(SnapAccessibilityService.KEY_CAPTURE, false)
+            .apply()
+
         showHome()
     }
 
     override fun onResume() {
         super.onResume()
+
         if (::page.isInitialized && previewView == null) {
             updateCount()
         }
@@ -76,7 +87,7 @@ class MainActivity : AppCompatActivity() {
         status = TextView(this).apply {
             textSize = 16f
             textAlignment = View.TEXT_ALIGNMENT_CENTER
-            text = message ?: "برای شروع، اسنپ‌باکس رانندگان را باز کنید."
+            text = message ?: "ابتدا وارد فهرست بسته‌های اسنپ‌باکس شوید."
             setPadding(0, 24, 0, 16)
         }
 
@@ -89,20 +100,22 @@ class MainActivity : AppCompatActivity() {
         page.addView(status, matchWrap())
         page.addView(countText, matchWrap())
 
-        addButton("۱) تنظیمات دسترسی") {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        addButton("۱) فعال‌سازی تنظیمات دسترسی") {
+            startActivity(
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            )
         }
 
         addButton("۲) ورود به Snapp Box Biker") {
             openBiker()
         }
 
-        addButton("۳) اتمام اسکن فهرست") {
-            prefs.edit()
-                .putBoolean(SnapAccessibilityService.KEY_CAPTURE, false)
-                .apply()
+        addButton("۳) شروع ثبت بارکدها") {
+            startCapture()
+        }
 
-            showHome("ثبت فهرست متوقف شد.")
+        addButton("۴) اتمام اسکن فهرست") {
+            stopCapture()
         }
 
         addButton("شروع اسکن بارکد بسته") {
@@ -118,51 +131,49 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openBiker() {
-        // تا زمان اصلاح و محدودسازی سرویس، جمع‌آوری اطلاعات غیرفعال می‌ماند.
-        prefs.edit()
-            .putBoolean(SnapAccessibilityService.KEY_CAPTURE, false)
-            .apply()
-
         val launchIntent =
             packageManager.getLaunchIntentForPackage(bikerPackage)
 
         if (launchIntent == null) {
-            status.text =
-                "برنامه Snapp Box Biker پیدا نشد. نصب بودن نسخه رانندگان را بررسی کنید."
+            status.text = "برنامه Snapp Box Biker پیدا نشد."
             return
         }
 
         try {
             startActivity(launchIntent)
-            status.text =
-                "Snapp Box Biker باز شد. ثبت خودکار هنوز فعال نشده است."
-        } catch (e: Exception) {
-            status.text = "باز کردن Snapp Box Biker ناموفق بود."
+            status.text = "اسنپ‌باکس باز شد. وارد لیست اقلام شوید."
+        } catch (_: Exception) {
+            status.text = "باز کردن اسنپ‌باکس ناموفق بود."
         }
     }
 
-    private fun addButton(label: String, action: () -> Unit) {
-        val button = Button(this).apply {
-            text = label
-            textSize = 16f
-            setOnClickListener { action() }
+    private fun startCapture() {
+        if (!isAccessibilityEnabled()) {
+            status.text = "ابتدا دسترسی دسترس‌پذیری را فعال کنید."
+            return
         }
 
-        page.addView(button, matchWrap())
-    }
-
-    private fun matchWrap() = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT
-    ).apply {
-        bottomMargin = 12
-    }
-
-    private fun updateCount() {
-        if (::countText.isInitialized) {
-            countText.text =
-                "تعداد بسته‌های ثبت‌شده: ${BarcodeStore.count()} از ${SnapAccessibilityService.MAX_PACKAGES}"
+        if (BarcodeStore.count() >= SnapAccessibilityService.MAX_PACKAGES) {
+            status.text = "ظرفیت ۴۰ بسته تکمیل شده است."
+            return
         }
+
+        prefs.edit()
+            .putBoolean(SnapAccessibilityService.KEY_CAPTURE, true)
+            .apply()
+
+        status.text =
+            "ثبت فعال شد. به فهرست Snapp Box Biker برگردید و اسکرول کنید."
+
+        updateCount()
+    }
+
+    private fun stopCapture() {
+        prefs.edit()
+            .putBoolean(SnapAccessibilityService.KEY_CAPTURE, false)
+            .apply()
+
+        showHome("ثبت بارکدها متوقف شد.")
     }
 
     private fun isAccessibilityEnabled(): Boolean {
@@ -179,6 +190,34 @@ class MainActivity : AppCompatActivity() {
                 info.packageName == expected.packageName &&
                     info.name == expected.className
             }
+        }
+    }
+
+    private fun addButton(
+        label: String,
+        action: () -> Unit
+    ) {
+        val button = Button(this).apply {
+            text = label
+            textSize = 16f
+            setOnClickListener { action() }
+        }
+
+        page.addView(button, matchWrap())
+    }
+
+    private fun matchWrap() =
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = 12
+        }
+
+    private fun updateCount() {
+        if (::countText.isInitialized) {
+            countText.text =
+                "تعداد بسته‌های ثبت‌شده: ${BarcodeStore.count()} از ${SnapAccessibilityService.MAX_PACKAGES}"
         }
     }
 
@@ -217,7 +256,8 @@ class MainActivity : AppCompatActivity() {
         page.addView(back, matchWrap())
         setContentView(page)
 
-        if (ContextCompat.checkSelfPermission(
+        if (
+            ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.CAMERA
             ) == PackageManager.PERMISSION_GRANTED
@@ -243,7 +283,8 @@ class MainActivity : AppCompatActivity() {
             grantResults
         )
 
-        if (requestCode == 100 &&
+        if (
+            requestCode == 100 &&
             grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
         ) {
             startCamera()
@@ -294,7 +335,8 @@ class MainActivity : AppCompatActivity() {
                         if (!code.isNullOrBlank()) {
                             val now = System.currentTimeMillis()
 
-                            if (code != lastBarcode ||
+                            if (
+                                code != lastBarcode ||
                                 now - lastUpdateTime > 1500
                             ) {
                                 lastBarcode = code
