@@ -356,6 +356,9 @@ class MainActivity : AppCompatActivity() {
 
                                 val destination =
                                     BarcodeStore.getDestination(normalizedCode)
+                                    if (destination != null) {
+    BarcodeStore.markScanned(normalizedCode)
+                                    }
 
                                 runOnUiThread {
 
