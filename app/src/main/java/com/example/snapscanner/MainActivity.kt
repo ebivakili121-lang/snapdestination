@@ -6,6 +6,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -88,6 +89,7 @@ class MainActivity : AppCompatActivity() {
             textAlignment = View.TEXT_ALIGNMENT_CENTER
             text = message ?: "ابتدا وارد فهرست بسته‌های اسنپ‌باکس شوید."
             setPadding(0, 24, 0, 16)
+            setTextColor(Color.BLACK)
         }
 
         countText = TextView(this).apply {
@@ -231,6 +233,7 @@ class MainActivity : AppCompatActivity() {
             textSize = 26f
             textAlignment = View.TEXT_ALIGNMENT_CENTER
             setPadding(8, 16, 8, 16)
+            setTextColor(Color.BLACK)
         }
 
         page.addView(status, matchWrap())
@@ -291,6 +294,7 @@ class MainActivity : AppCompatActivity() {
             startCamera()
         } else if (requestCode == 100) {
             status.text = "برای اسکن بسته‌ها اجازه دوربین لازم است."
+            status.setTextColor(Color.RED)
         }
     }
 
@@ -347,22 +351,28 @@ class MainActivity : AppCompatActivity() {
                                 lastBarcode = code
                                 lastUpdateTime = now
 
-                                // یکسان‌سازی شناسه دوربین
                                 val normalizedCode =
                                     BarcodeStore.normalize(code)
 
-                                // جست‌وجو با شناسه یکسان‌سازی‌شده
                                 val destination =
                                     BarcodeStore.getDestination(normalizedCode)
 
                                 runOnUiThread {
 
-                                    status.text =
-                                        if (destination != null) {
+                                    if (destination != null) {
+                                        status.text =
                                             "مقصد شماره $destination"
-                                        } else {
-                                            "ثبت نشده\nشناسه خوانده‌شده:\n$normalizedCode"
-                                        }
+
+                                        status.setTextColor(
+                                            Color.rgb(0, 150, 0)
+                                        )
+
+                                    } else {
+                                        status.text =
+                                            "این بسته ثبت نشده است\nشناسه: $normalizedCode"
+
+                                        status.setTextColor(Color.RED)
+                                    }
                                 }
                             }
                         }
@@ -370,6 +380,7 @@ class MainActivity : AppCompatActivity() {
                     .addOnFailureListener {
                         runOnUiThread {
                             status.text = "خطا در خواندن بارکد"
+                            status.setTextColor(Color.RED)
                         }
                     }
                     .addOnCompleteListener {
@@ -389,6 +400,7 @@ class MainActivity : AppCompatActivity() {
 
             } catch (_: Exception) {
                 status.text = "راه‌اندازی دوربین ناموفق بود."
+                status.setTextColor(Color.RED)
             }
 
         }, ContextCompat.getMainExecutor(this))
