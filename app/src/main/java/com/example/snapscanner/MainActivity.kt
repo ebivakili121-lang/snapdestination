@@ -53,7 +53,6 @@ class MainActivity : AppCompatActivity() {
 
         BarcodeStore.initialize(this)
 
-        // شروع هر اجرای تازه با ثبت خاموش
         prefs.edit()
             .putBoolean(SnapAccessibilityService.KEY_CAPTURE, false)
             .apply()
@@ -250,7 +249,9 @@ class MainActivity : AppCompatActivity() {
 
         val back = Button(this).apply {
             text = "بازگشت"
-            setOnClickListener { showHome() }
+            setOnClickListener {
+                showHome()
+            }
         }
 
         page.addView(back, matchWrap())
@@ -301,6 +302,7 @@ class MainActivity : AppCompatActivity() {
         val future = ProcessCameraProvider.getInstance(this)
 
         future.addListener({
+
             val provider = future.get()
 
             val preview = Preview.Builder().build().also {
@@ -316,6 +318,7 @@ class MainActivity : AppCompatActivity() {
                 .build()
 
             analysis.setAnalyzer(cameraExecutor) { proxy ->
+
                 val media = proxy.image
 
                 if (media == null) {
@@ -330,9 +333,11 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
                     .addOnSuccessListener { codes ->
+
                         val code = codes.firstOrNull()?.rawValue
 
                         if (!code.isNullOrBlank()) {
+
                             val now = System.currentTimeMillis()
 
                             if (
@@ -342,14 +347,22 @@ class MainActivity : AppCompatActivity() {
                                 lastBarcode = code
                                 lastUpdateTime = now
 
+                                // یکسان‌سازی شناسه دوربین
+                                val normalizedCode =
+                                    BarcodeStore.normalize(code)
+
+                                // جست‌وجو با شناسه یکسان‌سازی‌شده
                                 val destination =
-                                    BarcodeStore.getDestination(code)
+                                    BarcodeStore.getDestination(normalizedCode)
 
                                 runOnUiThread {
+
                                     status.text =
-                                        destination?.let {
-                                            "مقصد شماره $it"
-                                        } ?: "این بارکد در فهرست ثبت نشده است"
+                                        if (destination != null) {
+                                            "مقصد شماره $destination"
+                                        } else {
+                                            "ثبت نشده\nشناسه خوانده‌شده:\n$normalizedCode"
+                                        }
                                 }
                             }
                         }
@@ -373,6 +386,7 @@ class MainActivity : AppCompatActivity() {
                     preview,
                     analysis
                 )
+
             } catch (_: Exception) {
                 status.text = "راه‌اندازی دوربین ناموفق بود."
             }
