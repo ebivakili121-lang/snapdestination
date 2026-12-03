@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
@@ -30,7 +31,6 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     private val cameraExecutor = Executors.newSingleThreadExecutor()
-
     private val bikerPackage = "com.snappbox.bikerapp"
 
     private lateinit var page: LinearLayout
@@ -127,6 +127,10 @@ class MainActivity : AppCompatActivity() {
             showCamera()
         }
 
+        addButton("گزارش بسته‌های اسکن‌نشده") {
+            showUnscannedReport()
+        }
+
         updateCount()
         setContentView(page)
     }
@@ -220,6 +224,70 @@ class MainActivity : AppCompatActivity() {
             countText.text =
                 "تعداد بسته‌های ثبت‌شده: ${BarcodeStore.count()} از ${SnapAccessibilityService.MAX_PACKAGES}"
         }
+    }
+
+    private fun showUnscannedReport() {
+        val packages = BarcodeStore.getUnscanned()
+
+        val reportLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 24, 24, 24)
+        }
+
+        val title = TextView(this).apply {
+            text = "گزارش بسته‌های اسکن‌نشده"
+            textSize = 22f
+            setTextColor(Color.BLACK)
+            setPadding(0, 8, 0, 20)
+        }
+
+        reportLayout.addView(title, matchWrap())
+
+        val summary = TextView(this).apply {
+            text = "تعداد بسته‌های اسکن‌نشده: ${packages.size}"
+            textSize = 18f
+            setTextColor(Color.RED)
+            setPadding(0, 8, 0, 20)
+        }
+
+        reportLayout.addView(summary, matchWrap())
+
+        if (packages.isEmpty()) {
+            reportLayout.addView(
+                TextView(this).apply {
+                    text = "همه بسته‌ها اسکن شده‌اند."
+                    textSize = 18f
+                    setTextColor(Color.rgb(0, 150, 0))
+                },
+                matchWrap()
+            )
+        } else {
+            for (item in packages) {
+                val row = TextView(this).apply {
+                    text = "مقصد ${item.destination}  |  ${item.barcode}"
+                    textSize = 17f
+                    setTextColor(Color.RED)
+                    setPadding(0, 12, 0, 12)
+                }
+
+                reportLayout.addView(row, matchWrap())
+            }
+        }
+
+        val backButton = Button(this).apply {
+            text = "بازگشت به صفحه اصلی"
+            setOnClickListener {
+                showHome()
+            }
+        }
+
+        reportLayout.addView(backButton, matchWrap())
+
+        val scrollView = ScrollView(this).apply {
+            addView(reportLayout)
+        }
+
+        setContentView(scrollView)
     }
 
     private fun showCamera() {
@@ -356,9 +424,10 @@ class MainActivity : AppCompatActivity() {
 
                                 val destination =
                                     BarcodeStore.getDestination(normalizedCode)
-                                    if (destination != null) {
-    BarcodeStore.markScanned(normalizedCode)
-                                    }
+
+                                if (destination != null) {
+                                    BarcodeStore.markScanned(normalizedCode)
+                                }
 
                                 runOnUiThread {
 
@@ -369,7 +438,6 @@ class MainActivity : AppCompatActivity() {
                                         status.setTextColor(
                                             Color.rgb(0, 150, 0)
                                         )
-
                                     } else {
                                         status.text =
                                             "این بسته ثبت نشده است\nشناسه: $normalizedCode"
