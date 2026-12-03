@@ -36,7 +36,15 @@ object BarcodeStore {
             }
         }
 
-        return result.toString()
+        val normalized = result.toString()
+    .trim()
+    .uppercase()
+
+return normalized
+    .removePrefix("SHP")
+    .substringBefore("_")
+    .substringBefore("-")
+    .trim()
     }
 
     fun getDestination(barcode: String): Int? {
