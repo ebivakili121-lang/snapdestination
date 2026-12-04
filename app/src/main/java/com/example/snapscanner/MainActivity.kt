@@ -16,6 +16,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -131,6 +132,10 @@ class MainActivity : AppCompatActivity() {
             showUnscannedReport()
         }
 
+        addButton("شروع مجدد (پاک کردن اطلاعات قبلی)") {
+            confirmRestart()
+        }
+
         updateCount()
         setContentView(page)
     }
@@ -179,6 +184,31 @@ class MainActivity : AppCompatActivity() {
             .apply()
 
         showHome("ثبت بارکدها متوقف شد.")
+    }
+
+    private fun confirmRestart() {
+        AlertDialog.Builder(this)
+            .setTitle("شروع مجدد")
+            .setMessage(
+                "تمام بارکدها، شماره مقصدها و وضعیت اسکن دوره قبلی پاک می‌شوند. ادامه می‌دهید؟"
+            )
+            .setNegativeButton("انصراف", null)
+            .setPositiveButton("بله، شروع مجدد") { _, _ ->
+
+                prefs.edit()
+                    .putBoolean(SnapAccessibilityService.KEY_CAPTURE, false)
+                    .apply()
+
+                BarcodeStore.clearAll()
+
+                lastBarcode = ""
+                lastUpdateTime = 0L
+
+                showHome(
+                    "اطلاعات قبلی پاک شد. آماده شروع دوره جدید هستید."
+                )
+            }
+            .show()
     }
 
     private fun isAccessibilityEnabled(): Boolean {
@@ -234,23 +264,25 @@ class MainActivity : AppCompatActivity() {
             setPadding(24, 24, 24, 24)
         }
 
-        val title = TextView(this).apply {
-            text = "گزارش بسته‌های اسکن‌نشده"
-            textSize = 22f
-            setTextColor(Color.BLACK)
-            setPadding(0, 8, 0, 20)
-        }
+        reportLayout.addView(
+            TextView(this).apply {
+                text = "گزارش بسته‌های اسکن‌نشده"
+                textSize = 22f
+                setTextColor(Color.BLACK)
+                setPadding(0, 8, 0, 20)
+            },
+            matchWrap()
+        )
 
-        reportLayout.addView(title, matchWrap())
-
-        val summary = TextView(this).apply {
-            text = "تعداد بسته‌های اسکن‌نشده: ${packages.size}"
-            textSize = 18f
-            setTextColor(Color.RED)
-            setPadding(0, 8, 0, 20)
-        }
-
-        reportLayout.addView(summary, matchWrap())
+        reportLayout.addView(
+            TextView(this).apply {
+                text = "تعداد بسته‌های اسکن‌نشده: ${packages.size}"
+                textSize = 18f
+                setTextColor(Color.RED)
+                setPadding(0, 8, 0, 20)
+            },
+            matchWrap()
+        )
 
         if (packages.isEmpty()) {
             reportLayout.addView(
@@ -263,25 +295,27 @@ class MainActivity : AppCompatActivity() {
             )
         } else {
             for (item in packages) {
-                val row = TextView(this).apply {
-                    text = "مقصد ${item.destination}  |  ${item.barcode}"
-                    textSize = 17f
-                    setTextColor(Color.RED)
-                    setPadding(0, 12, 0, 12)
+                reportLayout.addView(
+                    TextView(this).apply {
+                        text = "مقصد ${item.destination}  |  ${item.barcode}"
+                        textSize = 17f
+                        setTextColor(Color.RED)
+                        setPadding(0, 12, 0, 12)
+                    },
+                    matchWrap()
+                )
+            }
+        }
+
+        reportLayout.addView(
+            Button(this).apply {
+                text = "بازگشت به صفحه اصلی"
+                setOnClickListener {
+                    showHome()
                 }
-
-                reportLayout.addView(row, matchWrap())
-            }
-        }
-
-        val backButton = Button(this).apply {
-            text = "بازگشت به صفحه اصلی"
-            setOnClickListener {
-                showHome()
-            }
-        }
-
-        reportLayout.addView(backButton, matchWrap())
+            },
+            matchWrap()
+        )
 
         val scrollView = ScrollView(this).apply {
             addView(reportLayout)
@@ -318,14 +352,16 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
-        val back = Button(this).apply {
-            text = "بازگشت"
-            setOnClickListener {
-                showHome()
-            }
-        }
+        page.addView(
+            Button(this).apply {
+                text = "بازگشت"
+                setOnClickListener {
+                    showHome()
+                }
+            },
+            matchWrap()
+        )
 
-        page.addView(back, matchWrap())
         setContentView(page)
 
         if (
