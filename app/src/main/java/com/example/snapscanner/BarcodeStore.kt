@@ -162,6 +162,17 @@ object BarcodeStore {
         }
     }
 
+    // پاک کردن تمام اطلاعات دوره قبلی
+    fun clearAll() {
+        synchronized(lock) {
+            dbHelper.writableDatabase.delete(
+                TABLE_NAME,
+                null,
+                null
+            )
+        }
+    }
+
     private fun getDestinationFromDb(
         db: SQLiteDatabase,
         barcode: String
